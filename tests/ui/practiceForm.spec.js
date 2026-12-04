@@ -1,34 +1,78 @@
+const path = require('node:path');
 const { test, expect } = require('../../src/test');
 const { PracticeFormPage } = require('../../src/page/practiceFormPage');
 const student = require('../fixtures/student.json');
 
-test.describe('DemoQA practice form', { tag: ['@practice-form', '@smoke'] }, () => {
-  // A suite-owned page allows navigation in beforeAll, as requested.
-  test.describe.configure({ mode: 'serial' });
+test('happy flow: submits all practice form fields', { tag: ['@practice-form', '@smoke'] }, async ({ page }) => {
+  const practiceFormPage = new PracticeFormPage(page);
+  await test.step('Step 1: Open the practice form and verify city selection is disabled before choosing a state', async () => {
+    await practiceFormPage.goto();
+    await expect(practiceFormPage.cityInput).toBeDisabled();
+  });
 
-  let context;
-  let practiceFormPage;
+  await test.step('Step 2: Complete all form fields with the student fixture and upload the student picture', async () => {
+    await practiceFormPage.fillForm({
+      ...student,
+      picture: path.resolve(__dirname, '../fixtures', student.picture),
+    });
+  });
+  await test.step('Step 3: Submit the completed practice form', async () => {
+    await practiceFormPage.submit();
+  });
 
-  test.beforeAll(async ({ browser }, testInfo) => {
-    context = await browser.newContext({ baseURL: testInfo.project.use.baseURL });
-    const page = await context.newPage();
-    practiceFormPage = new PracticeFormPage(page);
+  await test.step('Step 4: Verify the submission summary matches every submitted student field', async () => {
+    expect(await practiceFormPage.getSubmission()).toEqual({
+      'Student Name': `${student.firstName} ${student.lastName}`,
+      'Student Email': student.email,
+      Gender: student.gender,
+      Mobile: student.mobile,
+      'Date of Birth': '22 December,1998',
+      Subjects: student.subjects.join(', '),
+      Hobbies: student.hobbies.join(', '),
+      Picture: path.basename(student.picture),
+      Address: student.currentAddress,
+      'State and City': `${student.state} ${student.city}`,
+    });
+  });
+  await test.step('Step 5: Close the submission summary', async () => {
+    await practiceFormPage.closeSubmission();
+  });
+});
 
+test('unhappy flow: shows a validation error when mobile is missing', { tag: ['@practice-form', '@smoke'] }, async ({ page }) => {
+  const practiceFormPage = new PracticeFormPage(page);
+  await test.step('Step 1: Open the practice form', async () => {
     await practiceFormPage.goto();
   });
 
-  test.afterAll(async () => {
-    await context?.close();
+  await test.step('Step 2: Complete the student details and upload a picture while leaving mobile empty', async () => {
+    await practiceFormPage.fillForm({
+      ...student,
+      mobile: '',
+      picture: path.resolve(__dirname, '../fixtures', student.picture),
+    });
+  });
+  await test.step('Step 3: Submit the form without a mobile number to trigger validation', async () => {
+    await practiceFormPage.submit();
   });
 
-  test('fills the name fields', async () => {
-    await test.step('Enter the student name', async () => {
-      await practiceFormPage.name.fill(student);
+  await test.step('Step 4: Verify mobile is required, empty, and the only invalid input with a validation message', async () => {
+    await expect(practiceFormPage.mobile).toBeEmpty();
+    await expect(practiceFormPage.form).toHaveClass(/\bwas-validated\b/);
+    await expect(practiceFormPage.form.locator('input:invalid')).toHaveCount(1);
+    await expect(practiceFormPage.mobile).toHaveJSProperty('required', true);
+    await expect.poll(() => practiceFormPage.mobile.evaluate(input => ({
+      valueMissing: input.validity.valueMissing,
+      validationMessage: input.validationMessage,
+    }))).toEqual({
+      valueMissing: true,
+      validationMessage: expect.stringMatching(/\S/),
     });
-
-    await test.step('Verify both name fields', async () => {
-      await expect(practiceFormPage.name.firstName).toHaveValue(student.firstName);
-      await expect(practiceFormPage.name.lastName).toHaveValue(student.lastName);
-    });
+  });
+  await test.step('Step 5: Verify the mobile error icon is displayed and submission remains blocked', async () => {
+    // DemoQA displays an error icon rather than an inline error message.
+    await expect(practiceFormPage.mobile).toHaveCSS('background-image', /data:image\/svg\+xml/);
+    await expect(practiceFormPage.form).toBeVisible();
+    await expect(practiceFormPage.resultDialog).toBeHidden();
   });
 });
