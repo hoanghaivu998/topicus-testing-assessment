@@ -1,4 +1,14 @@
 {
-  "firstName": "Alex",
-  "lastName": "Tester"
+  "firstName": "Hai",
+  "lastName": "Vu",
+  "email": "hai.vu@test.com",
+  "gender": "Other",
+  "mobile": "0376242212",
+  "dateOfBirth": "1998-12-22",
+  "subjects": ["Maths", "English"],
+  "hobbies": ["Sports", "Reading"],
+  "picture": "HV-avatar.jpg",
+  "currentAddress": "123 Testing Street",
+  "state": "NCR",
+  "city": "Delhi"
 }

@@ -12,7 +12,29 @@ npm run browsers:install
 npm test
 ```
 
-The first test opens `https://demoqa.com/automation-practice-form`, enters `Alex` and `Tester` in the First Name and Last Name fields, and verifies both values. Edit `tests/fixtures/student.json` to change the name.
+The first test opens `https://demoqa.com/automation-practice-form`, enters `Hai` and `Vu` in the First Name and Last Name fields, and verifies both values. Edit `tests/fixtures/student.json` to change the name.
+
+The second test fills every field, uploads the root-level `HV-avatar.jpg` file through `#uploadPicture`, submits the form, checks all confirmation values, and closes the dialog. The picture filename is configured in `tests/fixtures/student.json` and resolved relative to the project root.
+
+The third test fills every field except mobile and attempts submission. It verifies that mobile is the only invalid input, has a missing-value validation error and a visible error icon, and that the confirmation dialog stays hidden. Both submission scenarios run with `npm run test:smoke`.
+
+`PracticeFormPage` uses the selectors in `automation-practice-form_POM.txt`. It exposes all form controls and preserves `practiceFormPage.name.fill(student)` for the original scenario. To complete a registration:
+
+```javascript
+const practiceFormPage = new PracticeFormPage(page);
+await practiceFormPage.goto();
+await practiceFormPage.fillForm(student);
+await practiceFormPage.submit();
+const submitted = await practiceFormPage.getSubmission();
+await expect(practiceFormPage.submittedValue('Student Name')).toHaveText('Hai Vu');
+await practiceFormPage.closeSubmission();
+```
+
+`fillForm()` accepts the keys in `tests/fixtures/student.json` plus optional `picture` (a file path or Playwright file payload). Birthdays use `YYYY-MM-DD`; mobile numbers use strings. Only supplied fields change. Subjects and hobbies replace their current selections, and empty arrays clear them. Select a state before a city. For individual actions, use `selectGender()`, `setDateOfBirth()`, `addSubject()`, `removeSubject()`, `clearSubjects()`, `setSubjects()`, `setHobby()`, `setHobbies()`, `uploadPicture()`, `selectState()`, and `selectCity()`. Basic inputs expose Playwright locators such as `email`, `mobile`, and `currentAddress`.
+
+`submit()` only clicks the button, allowing validation scenarios to inspect the form. `waitForSubmission()` and `getSubmission()` wait for the confirmation dialog; scenario expectations stay in the test.
+
+`closeSubmission()` dismisses the dialog with Escape and retains the entered values. The live site's Close button currently throws `findDOMNode is not a function`; `closeButton` remains exposed for testing that behavior. Use `goto()` when you need a fresh form.
 
 | Command | Purpose |
 | --- | --- |
@@ -33,11 +55,11 @@ env.stage                         Default non-secret DemoQA settings
 src/
   config/environment.js           Validated environment configuration
   test.js                         Central Playwright test/expect exports
-  page/practiceFormPage.js         Navigation, page locators, and readiness
+  page/practiceFormPage.js         Complete form actions and confirmation dialog
   module/nameFields.js             Scoped name inputs and actions
 tests/
-  fixtures/student.json           Scenario data
-  ui/practiceForm.spec.js          First scenario and suite lifecycle
+  fixtures/student.json           Full registration scenario data
+  ui/practiceForm.spec.js          Name, successful submission, and missing-mobile scenarios
 ```
 
 Keep navigation and screen behavior in page objects, reusable UI behavior in components, and scenario expectations in specs. Add helpers, API services, authentication, and journey orchestration when a scenario needs them. Imports use relative paths so Node and Playwright share the same resolution rules.
