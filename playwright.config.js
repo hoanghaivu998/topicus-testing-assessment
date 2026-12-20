@@ -1,5 +1,4 @@
 const { defineConfig, devices } = require('@playwright/test');
-const { environment } = require('./src/config/environment');
 
 const isCI = Boolean(process.env.CI && process.env.CI !== 'false');
 
@@ -19,7 +18,7 @@ module.exports = defineConfig({
     ['junit', { outputFile: 'test-results/junit.xml' }],
   ],
   use: {
-    baseURL: environment.baseURL,
+    baseURL: 'https://demoqa.com',
     actionTimeout: 10_000,
     navigationTimeout: 30_000,
     trace: 'retain-on-failure',

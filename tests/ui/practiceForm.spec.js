@@ -21,12 +21,21 @@ test('happy flow: submits all practice form fields', { tag: ['@practice-form', '
   });
 
   await test.step('Step 4: Verify the submission summary matches every submitted student field', async () => {
+    const birthDate = new Date(`${student.dateOfBirth}T00:00:00Z`);
+    const monthName = new Intl.DateTimeFormat('en-US', {
+      month: 'long',
+      timeZone: 'UTC',
+    }).format(birthDate);
+    const day = String(birthDate.getUTCDate()).padStart(2, '0');
+    const expectedDateOfBirth =
+      `${day} ${monthName},${birthDate.getUTCFullYear()}`;
+
     expect(await practiceFormPage.getSubmission()).toEqual({
       'Student Name': `${student.firstName} ${student.lastName}`,
       'Student Email': student.email,
       Gender: student.gender,
       Mobile: student.mobile,
-      'Date of Birth': '22 December,1998',
+      'Date of Birth': expectedDateOfBirth,
       Subjects: student.subjects.join(', '),
       Hobbies: student.hobbies.join(', '),
       Picture: path.basename(student.picture),

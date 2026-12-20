@@ -1,10 +1,10 @@
 # JavaScript Playwright automation
 
-A JavaScript (CommonJS) automation framework for the DemoQA Practice Form. It uses page objects, a scoped name-fields component, separate test data, validated environment configuration, and Playwright reports. [framework.md](framework.md) provides the broader architecture reference; the structure and commands below describe this repository.
+A JavaScript (CommonJS) automation framework for the DemoQA Practice Form. It uses page objects, a scoped name-fields component, separate test data, a single target URL, and Playwright reports. [framework.md](framework.md) describes the UI assessment's architecture and conventions.
 
 ## Setup and run
 
-Use Node.js 20 or newer and npm. The project pins `@playwright/test` to `1.65.2` and `dotenv` to `18.0.10` in [package.json](package.json), with resolved dependencies in `package-lock.json`.
+Use Node.js 20 or newer and npm. The project pins `@playwright/test` to `1.65.2` in [package.json](package.json), with resolved dependencies in `package-lock.json`.
 
 From the project directory:
 
@@ -14,7 +14,7 @@ npm run browsers:install
 npm test
 ```
 
-The suite runs against `https://demoqa.com/automation-practice-form` by default and requires internet access. Browser installation also requires a download.
+The suite runs against `https://demoqa.com/automation-practice-form` and requires internet access. Browser installation also requires a download.
 
 | Command | Purpose |
 | --- | --- |
@@ -39,7 +39,7 @@ The suite runs against `https://demoqa.com/automation-practice-form` by default 
 
 The shared [student fixture](tests/fixtures/student.json) supplies Hai Vu's details, including date of birth `1998-12-22`, subjects Maths and English, hobbies Sports and Reading, and state/city NCR and Delhi. Mobile is stored as a string to preserve its leading zero. The unhappy-flow test overrides it with an empty string.
 
-The fixture's `picture` value is `HV-avatar.jpg`. Both tests resolve it relative to `tests/fixtures/`, where the image is stored, before passing it to the page object. If you change `dateOfBirth`, also update the happy-flow test's expected confirmation text, currently `22 December,1998`.
+The fixture's `picture` value is `HV-avatar.jpg`. Both tests resolve it relative to `tests/fixtures/`, where the image is stored, before passing it to the page object. All student-specific confirmation expectations come from the fixture, including the date of birth formatted with an English month and UTC handling. Changing `dateOfBirth` therefore updates both the input and its expected confirmation.
 
 ## Structure
 
@@ -47,10 +47,8 @@ The fixture's `picture` value is `HV-avatar.jpg`. Both tests resolve it relative
 package.json                      Dependencies and npm scripts
 package-lock.json                 Locked dependency versions
 playwright.config.js              Runner, projects, timeouts, and reports
-env.stage                         Default non-secret DemoQA settings
-framework.md                      Broader architecture and reuse reference
+framework.md                      UI assessment architecture and conventions
 src/
-  config/environment.js           Validated environment configuration
   test.js                         Central Playwright test/expect exports
   page/practiceFormPage.js         Complete form actions and confirmation dialog
   module/nameFields.js             Scoped name inputs and actions
@@ -61,7 +59,7 @@ tests/
   ui/practiceForm.spec.js          Successful submission and missing-mobile scenarios
 ```
 
-Keep navigation and screen behavior in page objects, reusable UI behavior in components, and scenario expectations in specs. Add helpers, API services, authentication, and journey orchestration when a scenario needs them. Imports use relative paths so Node and Playwright share the same resolution rules.
+Keep navigation and screen behavior in page objects, reusable UI behavior in components, and scenario expectations in specs. Imports use relative paths so Node and Playwright share the same resolution rules.
 
 ## Page object usage
 
@@ -107,27 +105,9 @@ Each test uses Playwright's built-in isolated `page` fixture, constructs its own
 
 The test timeout is 60 seconds, assertion and action timeouts are 10 seconds, and navigation timeout is 30 seconds.
 
-## Environment settings
+## Target URL
 
-[src/config/environment.js](src/config/environment.js) reads `ENVIRONMENT` from the shell/CI before loading files. It defaults to `stage` and accepts `dev`, `int`, `stage`, and `prod`. Unsupported values fail at startup.
-
-Settings load from `env.<environment>`, then optional `.env`, then shell/CI variables, with later values taking precedence. `BASE_URL` is required and must be an absolute HTTP or HTTPS URL.
-
-Only `env.stage` is supplied. For another environment, add its settings file or provide `BASE_URL` through `.env` or the shell:
-
-```powershell
-$env:ENVIRONMENT = 'dev'
-$env:BASE_URL = 'https://demoqa.com'
-npm test
-```
-
-For local overrides, create a `.env` file in the project root, for example:
-
-```dotenv
-BASE_URL=https://demoqa.com
-```
-
-Keep credentials in the ignored `.env` file or CI secrets.
+[playwright.config.js](playwright.config.js) sets `use.baseURL` directly to `https://demoqa.com`. The page object navigates to `/automation-practice-form` relative to that URL. The assessment uses this single target, so setup only requires installing the dependencies and Chromium.
 
 ## Reports
 
